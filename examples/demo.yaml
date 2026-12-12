@@ -1,0 +1,4 @@
+local_roots:
+  - workspace
+github:
+  enabled: false

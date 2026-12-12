@@ -1,23 +1,66 @@
 # repo-radar
 
-**Public alpha:** `repo-radar` is usable today, but the CLI, scoring heuristics, and
-output schemas may still change before a stable release.
+[![CI](https://github.com/joakimarvidsson/repo-radar/actions/workflows/ci.yml/badge.svg)](https://github.com/joakimarvidsson/repo-radar/actions/workflows/ci.yml)
 
-`repo-radar` is a local-first command-line tool for finding repositories and
-repo-like folders on a messy development machine, grouping and prioritizing them, and
-producing compact AI-ready handoff files.
+Find the projects worth opening first. This local-first CLI inventories repositories,
+groups likely duplicates and writes a ranked Markdown handoff for a developer or coding agent.
 
-It is built for people who have many local projects, old experiments, cloned repos,
-monorepos, package caches, and editor/plugin directories mixed together. The default
-workflow works without a config file.
+**Public alpha** · CLI options, scoring weights and output schemas may change.
 
-## Portfolio note
+## Try it on three synthetic projects
 
-`repo-radar` is the tool used to inventory and reconcile this machine's repos against GitHub
-during a portfolio restructure. It is intentionally local-first: useful before you ask an AI
-agent to triage hundreds of scattered clones.
+Use Python 3.12+ and uv. The demo scans a temporary copy with GitHub queries disabled.
 
-**Status:** public-alpha candidate. CLI and scoring may still change.
+```bash
+git clone https://github.com/joakimarvidsson/repo-radar.git
+cd repo-radar
+uv sync --locked
+uv run python examples/demo.py
+```
+
+| Project | Score | Suggested action |
+| --- | ---: | --- |
+| ledger | 61 | Inspect the Python project first |
+| atlas | −6 | Keep as a candidate for the primary copy |
+| atlas-copy | −6 | Compare with atlas before considering a merge |
+
+[Generated handoff](examples/agent_handoff.md) · [Terminal recording](examples/demo.cast)
+(play locally with `asciinema play examples/demo.cast`, paced for readability)
+
+The two Node projects share a manifest name and similar folder names. Those
+signals justify a comparison. Only a review of the code and Git history can
+establish whether either copy contains unique work.
+
+### Give an agent a bounded task
+
+> Read examples/agent_handoff.md. Map /demo/workspace to examples/workspace.
+> Compare atlas and atlas-copy read-only. List differences, cite the files you
+> checked and explain which evidence is missing before a merge.
+
+The [ranker](src/repo_radar/shortlist.py) adds maturity and classification signals,
+rewards recent activity (+10) and test folders (+8), and penalizes duplicate
+membership (−25). It selects projects in score order within estimated token and
+repository limits. A tests directory alone says nothing about test quality.
+
+### Local scan benchmark
+
+```bash
+uv run python examples/demo.py --benchmark
+```
+
+Across **five** fresh CLI processes on macOS 27.2.1 arm64 with Python 3.12.13,
+median dry-run time was **3.124 s** and peak child RSS was **45.2 MiB**.
+Each scan covered the same 100 synthetic two-file Node projects without Git
+history. The measurement includes CLI startup and excludes tree creation.
+Pairwise comparisons grow quadratically. Large histories and remote queries
+need separate measurements.
+
+### Privacy boundary
+
+Review paths, remote URLs, repository names and packed source before sharing.
+The CLI requires no model API. GitHub reconciliation can send repository names
+to GitHub, SSH discovery contacts configured hosts and the Repomix fallback
+can download executable code through npx. Only pack trusted projects.
 
 ## What it does
 
@@ -34,19 +77,7 @@ agent to triage hundreds of scattered clones.
 - Uses Repomix as the default backend for compressed and full AI-ready repo packs.
 - Optionally reconciles GitHub remotes through `gh` when it is installed and authenticated.
 
-## Quickstart
-
-The recommended alpha workflow is to run from source with Python 3.12+ and `uv`.
-`repo-radar` is not yet published as a stable package.
-
-```bash
-git clone <repo-url>
-cd repo-radar
-uv sync
-uv run repo-radar doctor
-uv run repo-radar scan --dry-run
-uv run repo-radar handoff
-```
+## Scan your own projects
 
 Scan a specific folder:
 
@@ -184,7 +215,6 @@ outputs/.cache/github_reconciliation.json
 
 ## Current limitations
 
-- This is an alpha. Output schema details and scoring weights may change.
 - Duplicate and recommendation logic is heuristic, not a proof of repository identity.
 - SSH discovery is intentionally shallow and read-only.
 - Code2Prompt is not integrated yet; Repomix is the default packer.

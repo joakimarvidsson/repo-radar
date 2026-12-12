@@ -1,6 +1,11 @@
 # Changelog
 
-## 0.1.0-alpha - 2026-04-19
+## 0.1.0a1 - 2026-12-12
+
+- Keep local projects visible when the home directory lives under a temporary path.
+- Add a synthetic workspace, recorded CLI demo and scan benchmark.
+
+## Alpha preparation - 2026-04-19
 
 Initial public alpha preparation.
 
