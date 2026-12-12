@@ -35,3 +35,15 @@ def test_filter_noise_suppresses_noise_by_default_and_preserves_on_override():
     assert len(include_noise_records) == 2
     assert include_noise_records[1].suppressed is True
     assert include_noise_records[1].noise_class == "CACHE_OR_PACKAGE_STORE"
+
+
+def test_broad_scan_ignores_generated_ancestors_above_home(tmp_path, monkeypatch):
+    home = tmp_path / "tmp" / "home"
+    monkeypatch.setenv("HOME", str(home))
+    records = [
+        RepoRecord(path=str(home / "projects" / "app"), name="app"),
+        RepoRecord(path=str(home / "tmp" / "build"), name="build"),
+        RepoRecord(path=str(home / "projects" / "remote"), name="remote", source_type="ssh"),
+    ]
+    kept = filter_noise(records, broad_scan=True, include_noise=False)
+    assert [record.name for record in kept] == ["app"]

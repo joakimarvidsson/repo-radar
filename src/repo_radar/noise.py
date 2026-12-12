@@ -136,7 +136,13 @@ def classify_noise(path: str | Path, broad_scan: bool = False) -> NoiseClassific
 
 
 def classify_record_noise(record: RepoRecord, broad_scan: bool) -> RepoRecord:
-    classification = classify_noise(record.path, broad_scan=broad_scan)
+    path = Path(record.path)
+    if broad_scan and record.source_type == "local":
+        # A home mounted below tmp or build is still a valid scan root.
+        home = Path.home()
+        if path.is_relative_to(home):
+            path = path.relative_to(home)
+    classification = classify_noise(path, broad_scan=broad_scan)
     return record.model_copy(
         update={
             "noise_class": classification.noise_class.value,
